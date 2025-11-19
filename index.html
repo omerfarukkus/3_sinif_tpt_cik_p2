@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3. Sınıf Toplama ve Çıkarma Testi</title>
+    <!-- Tailwind CSS --><script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Quicksand --><link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind Font Yapılandırması --><script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Quicksand', 'sans-serif'],
+                    },
+                    colors: {
+                        // Yeni Görseldeki Renk Paleti
+                        'theme-dark-bg': '#383838',    // Genel arkaplan
+                        'card-bg': '#333333',         // Quiz kartı arkaplanı
+                        'option-blue': '#3B82F6',     // Mavi
+                        'option-pink': '#EC4899',     // Pembe
+                        'option-green': '#10B981',    // Yeşil (Soru sayacı arka planı)
+                        'option-orange': '#F59E0B',   // Turuncu
+                        'pencil-color': '#FBBF24',    // Can rengi (Sarımsı)
+                        // 'pencil-empty': '#4B5563',    // Boş can rengi (önceki)
+                        'pencil-empty': '#4A4A4A', // Daha belirgin bir gri
+                        'correct-border': '#D9F99D',  // Doğru cevap kenar rengi (Açık Yeşil)
+                        'wrong-border': '#FCA5A5'     // Yanlış cevap kenar rengi (Açık Kırmızı)
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <style>
+        /* Özel arkaplan */
+        body {
+            background-color: var(--tw-color-theme-dark-bg);
+            /* Görseldeki gibi sade, koyu arkaplan */
+        }
+        /* Seçenek bloklarının temel stili */
+        .option-item {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            min-height: 80px; 
+            color: white !important;
+            font-size: 1.5rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, opacity 0.2s, box-shadow 0.2s;
+            border: none;
+        }
+        .option-item:hover {
+            transform: scale(1.03);
+            opacity: 0.95;
+            box-shadow: 0 8px 15px rgba(0, 0, 0, 0.3);
+        }
+        /* Seçim sonrası geri bildirim animasyonu */
+        .feedback {
+            animation: pulse-once 0.5s ease-out;
+            pointer-events: none !important; /* Tıklamayı engelle */
+        }
+        @keyframes pulse-once {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.03); }
+        }
+        /* Doğru / Yanlış stil sınıfları */
+        .correct {
+            border: 4px solid var(--tw-color-correct-border) !important; 
+            box-shadow: 0 0 15px rgba(16, 185, 129, 0.7); /* Yeşil parlaklık */
+            opacity: 1;
+        }
+        .wrong {
+            border: 4px solid var(--tw-color-wrong-border) !important;
+            opacity: 0.7;
+        }
+        /* Doğru cevabı göstermek için kullanılan stil */
+        .correct-answer-show {
+            border: 4px solid var(--tw-color-correct-border) !important;
+            opacity: 1;
+        }
+    </style>
+</head>
+<body class="font-sans flex items-center justify-center min-h-screen p-4">
+
+    <!-- Quiz Kartı --><div id="quiz-container" class="bg-card-bg w-full max-w-lg rounded-xl shadow-2xl p-6 sm:p-8 transition-all duration-300 border-4 border-gray-500">
+        
+        <!-- Üst Başlık: Canlar ve Soru Sayacı --><div class="flex justify-between items-center mb-10">
+            <!-- Canlar (Kalemler) --><div id="lives-container" class="flex gap-3">
+                <!-- Kalem SVG'si 4 kez tekrarlanacak --></div>
+            <!-- Soru Sayacı --><div id="question-counter" class="bg-option-green text-white text-sm font-semibold px-4 py-1.5 rounded-full shadow-md">
+                Soru 1/12
+            </div>
+        </div>
+
+        <!-- Soru Metni --><h2 id="question-text" class="text-2xl sm:text-3xl font-bold text-white text-center mb-8" style="min-height: 100px;">
+            Soru metni buraya gelecek...
+        </h2>
+
+        <!-- Seçenekler (2x2 Grid) --><ul id="options-container" class="grid grid-cols-2 gap-4">
+            <!-- Seçenekler JS ile dinamik olarak yüklenecek --></ul>
+        
+        <!-- Geri Bildirim Metni (Koyu tema için renkler ayarlandı) --><div id="feedback-container" class="h-8 mt-6 text-center text-2xl font-bold">
+            <!-- JS ile 'Doğru!' veya 'Yanlış!' eklenecek --></div>
+    </div>
+
+    <!-- Sonuç Ekranı (Gizli) --><div id="result-container" class="hidden bg-card-bg w-full max-w-lg rounded-xl shadow-2xl p-8 sm:p-10 text-center border-4 border-gray-500">
+        <h2 id="result-title" class="text-3xl font-bold text-white mb-4">Test Bitti!</h2>
+        <p id="result-message" class="text-xl text-gray-300 mb-8">Puanınız: 10/12</p>
+        <button id="restart-button" class="bg-option-green text-white font-bold text-lg px-10 py-3 rounded-full shadow-lg hover:bg-option-green/80 transition duration-300 transform hover:scale-105">
+            Yeniden Başla
+        </button>
+    </div>
+
+    <script>
+        // --- SORU VERİLERİ (GÜNCEL) ---
+        const questions = [
+            { question: "Bir spor salonunda 360 top vardı. 125 tanesi verildi. Sonra 170 top daha alındı. Toplam kaç top oldu?", options: [{ text: "405", correct: true }, { text: "235", correct: false }, { text: "530", correct: false }] },
+            { question: "Bir okulda 420 çalışma kâğıdı vardı. 180 tanesi dağıtıldı. 150 tane daha alındı. Şimdi kaç tane kaldı?", options: [{ text: "390", correct: true }, { text: "240", correct: false }, { text: "570", correct: false }] },
+            { question: "Bir oyuncakçıda 650 oyuncak vardı. 240 oyuncak satıldı. 200 oyuncak daha alındı. Şimdi kaç oyuncak oldu?", options: [{ text: "410", correct: false }, { text: "610", correct: true }, { text: "850", correct: false }] },
+            { question: "Bir çiftlikte 580 yumurta vardı. 190 tanesi satıldı. 210 yumurta daha toplandı. Çiftlikte kaç yumurta var?", options: [{ text: "590", correct: false }, { text: "390", correct: false }, { text: "600", correct: true }] },
+            { question: "Bir kitapçıya 510 kitap geldi. 220 kitap satıldı. 180 kitap daha geldi. Kitapçıdaki kitap sayısı kaç oldu?", options: [{ text: "470", correct: true }, { text: "910", correct: false }, { text: "290", correct: false }] },
+            { question: "Bir depoda 720 çikolata vardı. 260 tanesi gönderildi. 190 tanesi daha geldi. Depoda kaç çikolata kaldı?", options: [{ text: "460", correct: false }, { text: "650", correct: true }, { text: "790", correct: false }] },
+            { question: "Bir manavda 570 armut vardı. 240 tanesi satıldı. 160 armut daha geldi. Manavda kaç armut var?", options: [{ text: "330", correct: false }, { text: "970", correct: false }, { text: "490", correct: true }] },
+            { question: "Bir kantinde 490 sandviç vardı. 170’i satıldı. 210 sandviç daha alındı. Kalan kaç sandviç var?", options: [{ text: "530", correct: true }, { text: "320", correct: false }, { text: "690", correct: false }] },
+            { question: "Bir okul deposunda 680 su şişesi vardı. 230’u tüketildi. 150 şişe daha geldi. Depoda kaç şişe oldu?", options: [{ text: "450", correct: false }, { text: "600", correct: true }, { text: "830", correct: false }] },
+            { question: "Bir mağazada 530 tişört vardı. 180’i satıldı. 170 tişört daha geldi. Mağazada kaç tişört vardır?", options: [{ text: "520", correct: true }, { text: "350", correct: false }, { text: "880", correct: false }] },
+            { question: "Bir manavda 600 portakal vardı. 230 tanesi satıldı. 190 portakal daha geldi. Kaç portakal var?", options: [{ text: "560", correct: true }, { text: "370", correct: false }, { text: "990", correct: false }] },
+            { question: "Bir çiftçinin 540 elması vardı. 210 elma sattı. Daha sonra 180 elma topladı. Şimdi kaç elması var?", options: [{ text: "510", correct: true }, { text: "330", correct: false }, { text: "930", correct: false }] }
+        ];
+
+        // --- DOM ELEMENTLERİ ---
+        const quizContainer = document.getElementById('quiz-container');
+        const livesContainer = document.getElementById('lives-container');
+        const questionCounter = document.getElementById('question-counter');
+        const questionText = document.getElementById('question-text');
+        const optionsContainer = document.getElementById('options-container');
+        const resultContainer = document.getElementById('result-container');
+        const resultTitle = document.getElementById('result-title');
+        const resultMessage = document.getElementById('result-message');
+        const restartButton = document.getElementById('restart-button');
+        const feedbackContainer = document.getElementById('feedback-container'); 
+
+        // --- TEST DEĞİŞKENLERİ ---
+        let currentQuestionIndex = 0;
+        let lives = 4;
+        let score = 0;
+        let questionsShuffled = [];
+        const optionColors = ['option-blue', 'option-pink', 'option-green', 'option-orange']; 
+        
+        // --- TEMEL FONKSİYONLAR ---
+
+        // Testi Başlat
+        function startGame() {
+            currentQuestionIndex = 0;
+            lives = 4;
+            score = 0;
+            // Soruları karıştır (her testte farklı sıra)
+            questionsShuffled = questions.sort(() => Math.random() - 0.5);
+            
+            resultContainer.classList.add('hidden');
+            quizContainer.classList.remove('hidden');
+            
+            updateLivesDisplay();
+            showQuestion();
+        }
+
+        // Canları Güncelle
+        function updateLivesDisplay() {
+            // Kalem SVG'sini daha okunur hale getirdim ve boyutlarını büyüttüm
+            const pencilSVG = (colorClass) => `
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-7 h-7 text-${colorClass}">
+                  <path d="M14.516 6.845L17.158 4.2c.42-.42 1.05-.5 1.57.1l.75.75c.6.6.52 1.25.1 1.67l-2.64 2.64c-.1.1-.24.16-.39.16H15.02c-.15 0-.29-.06-.39-.16zM12.75 12c.16 0 .31.06.41.16l1.24 1.25a.75.75 0 010 1.06l-4.47 4.47a.75.75 0 01-1.06 0L8 18.06a.75.75 0 010-1.06l4.47-4.47c.1-.1.25-.16.41-.16zM19.5 5.5v1.75a.75.75 0 01-.75.75H5.25a.75.75 0 01-.75-.75V5.5c0-.414.336-.75.75-.75h1.75a.75.75 0 01.75.75v1.75h9V5.5c0-.414.336-.75.75-.75h1.75c.414 0 .75.336.75.75zM12 21.75c-1.381 0-2.5-1.119-2.5-2.5s1.119-2.5 2.5-2.5 2.5 1.119 2.5 2.5-1.119 2.5-2.5 2.5zM15.5 10a.75.75 0 01.75.75v.5a.75.75 0 01-.75.75h-7a.75.75 0 01-.75-.75v-.5a.75.75 0 01.75-.75h7zM19.5 10a.75.75 0 01.75.75v.5a.75.75 0 01-.75.75h-1a.75.75 0 01-.75-.75v-.5a.75.75 0 01.75-.75h1zM4.5 10a.75.75 0 01.75.75v.5a.75.75 0 01-.75.75h-1a.75.75 0 01-.75-.75v-.5a.75.75 0 01.75-.75h1z"/>
+                </svg>`;
+            
+            livesContainer.innerHTML = '';
+            // Dolu kalemler
+            for (let i = 0; i < lives; i++) {
+                livesContainer.innerHTML += pencilSVG('pencil-color');
+            }
+            // Boş kalemler (gri)
+            for (let i = 0; i < (4 - lives); i++) {
+                livesContainer.innerHTML += pencilSVG('pencil-empty');
+            }
+        }
+
+        // Soru Göster
+        function showQuestion() {
+            // Can bittiyse veya sorular bittiyse testi bitir
+            if (lives <= 0 || currentQuestionIndex >= questionsShuffled.length) {
+                showResult();
+                return;
+            }
+
+            const currentQuestion = questionsShuffled[currentQuestionIndex];
+            
+            // Soru sayacını güncelle
+            questionCounter.textContent = `${currentQuestionIndex + 1}/${questionsShuffled.length}`;
+            
+            // Soru metnini güncelle
+            questionText.textContent = currentQuestion.question;
+
+            // Eski seçenekleri temizle
+            optionsContainer.innerHTML = '';
+            feedbackContainer.innerHTML = ''; 
+
+            // Yeni seçenekleri oluştur
+            const shuffledOptions = currentQuestion.options.sort(() => Math.random() - 0.5);
+            
+            shuffledOptions.forEach((option, index) => {
+                const li = document.createElement('li');
+                li.className = `option-item rounded-lg p-3 sm:p-5 shadow-lg transition-all duration-200 bg-${optionColors[index % 3]}`;
+                
+                li.innerHTML = `<span class="text-white text-2xl sm:text-3xl">${option.text}</span>`;
+                
+                li.addEventListener('click', () => selectAnswer(option, li));
+                optionsContainer.appendChild(li);
+            });
+            
+            // 4. seçenek boş kalacak, bu da 2x2 gridde güzel bir görünüm sağlar
+        }
+
+        // Cevap Seç
+        function selectAnswer(selectedOption, liElement) {
+            // Tüm seçenekleri tıklanamaz yap
+            const options = optionsContainer.querySelectorAll('li');
+            options.forEach(opt => opt.classList.add('feedback')); // feedback sınıfı pointer-events: none içerir
+            
+            if (selectedOption.correct) {
+                // Doğru cevap
+                score++;
+                liElement.classList.add('correct');
+                feedbackContainer.innerHTML = '<span class="text-green-400">Doğru!</span>'; 
+            } else {
+                // Yanlış cevap
+                lives--;
+                liElement.classList.add('wrong');
+                updateLivesDisplay();
+                feedbackContainer.innerHTML = '<span class="text-red-400">Yanlış!</span>';
+                
+                // Doğru cevabı da göster
+                const correctOptionText = questionsShuffled[currentQuestionIndex].options.find(o => o.correct).text;
+                options.forEach(opt => {
+                    if (opt.querySelector('span:last-child').textContent === correctOptionText) {
+                        opt.classList.add('correct-answer-show'); // Doğru cevabı belirginleştir
+                    }
+                });
+            }
+
+            // Otomatik geçiş
+            setTimeout(() => {
+                currentQuestionIndex++;
+                showQuestion();
+            }, 1200); // 1.2 saniye bekle
+        }
+
+        // Sonucu Göster
+        function showResult() {
+            quizContainer.classList.add('hidden');
+            resultContainer.classList.remove('hidden');
+
+            if (lives <= 0) {
+                resultTitle.textContent = "Oyun Bitti!";
+                resultMessage.textContent = `Tüm canlarını kullandın. Toplam puanın: ${score}/${questionsShuffled.length}`;
+            } else {
+                resultTitle.textContent = "Tebrikler!";
+                resultMessage.textContent = `Testi başarıyla tamamladın! Toplam puanın: ${score}/${questionsShuffled.length}`;
+            }
+        }
+
+        // --- OLAY İZLEYİCİLER ---
+        restartButton.addEventListener('click', startGame);
+
+        // --- Testi Başlat ---
+        document.addEventListener('DOMContentLoaded', startGame);
+
+    </script>
+</body>
+</html>
